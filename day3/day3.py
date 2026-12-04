@@ -32,7 +32,7 @@ def isSquare(i, j, ip, jp, acc=1):
     
 
 if __name__ == "__main__":
-    with open(r'/home/wesley-lam/dev/aiSim/aoc/day3/input.txt') as f:
+    with open(r'./day3/input.txt') as f:
         lines = [line.strip() for line in f.readlines()]
 
     colLen = len(lines[0])
