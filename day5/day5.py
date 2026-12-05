@@ -1,6 +1,3 @@
-
-cache = {}
-
 def isInt(iStr: str):
     try:
         int(iStr)
@@ -8,48 +5,65 @@ def isInt(iStr: str):
     except ValueError:
         return False
     
-def evalInst(init: int, instru: list[str]):
-    for inst in instru:        
-        old = init
-        if (old, inst) in cache:
-            init = cache[(old, inst)]
-            continue
-        
-        ## actual eval
-        if isInt(inst):
-            init = int(inst) if init == 0 else int(str(init) + inst)
-        elif inst.startswith('*'):
-            init = init * int(inst[1:])
-        elif inst.startswith('/'):
-            init = int(init / int(inst[1:]))
-        elif "->" in inst:
-            fromN, toN = inst.split("->")
-            init = int(str(init).replace(fromN, toN))
-        elif inst == "oct":
-            init = int(f"{init:o}")
-        elif inst == "bksp":
-            init = int(str(init)[:-1]) if len(str(init)) > 1 else 0
-        else: 
-            raise Exception(f"unknown: {inst}")
+def actualEval(init, inst):
+    old = init
+    ## actual eval
+    if isInt(inst):
+        init = int(inst) if init == 0 else int(str(init) + inst)
+    elif inst.startswith('*'):
+        init = init * int(inst[1:])
+    elif inst.startswith('/'):
+        init = int(init / int(inst[1:]))
+    elif "->" in inst:
+        fromN, toN = inst.split("->")
+        init = int(str(init).replace(fromN, toN))
+    elif inst == "oct":
+        init = int(f"{init:o}")
+    elif inst == "bksp":
+        init = int(str(init)[:-1]) if len(str(init)) > 1 else 0
+    else: 
+        raise Exception(f"unknown: {inst}")
+    # revert
+    if len(str(init)) > 4:
+        init = old
 
-        cache[(old, inst)] = init
+    return init
+    
+    
+def evalInst(init: int, instru: list[str]):
+    for i in instru:
+        init = cache[init][i]
     return init
 
+
+cache = {}
 if __name__ == "__main__":
-    with open(r'./day5/input_ex.txt') as f:
+    
+    with open(r'./day5/input.txt') as f:
         line = f.readline()
     
     results = {}
     instructions = [(t.strip())[1:-1] for t in line.split(' ')]
     print(instructions)
-    for inst1 in instructions:
-        results[evalInst(0, [inst1])] = [inst1]
-        for inst2 in instructions:
-            results[evalInst(0, [inst1, inst2])] = [inst1, inst2]
-            for inst3 in instructions:
-                results[evalInst(0, [inst1, inst2, inst3])] = [inst1, inst2, inst3]
     
-
-    for r, ins in results.items():
-        print(r, ins)
-    print(sum(results.keys()))
+    for k in range(10000):
+        cache[k] = {}
+        for i in instructions:
+            cache[k][i] = actualEval(k, i)
+        
+    permu = [[i] for i in instructions]
+    loopCount = 1
+    results = set()
+    while len(permu) > 0:
+        p = permu.pop(0)
+        r = evalInst(0, p)
+        if r not in results:
+            results.add(r)
+            # print(len(p), len(results), sum(results))
+            
+            # if len(p) >= 3: continue # PART 1
+            for i in instructions:
+                permu.append(p + [i])
+                
+    print(sum(results))
+        
